@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QUARTZ-FACET GYROSCOPE: THE CRYSTAL STABILIZER</title>
+  <meta name="description" content="2D physics-based crystalline arcade game. Stabilize floating geode platforms using indirect energy orb rebounds.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,4 54,20 48,54 16,54 10,20' fill='%2322d3ee' stroke='%23e879f9' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='10' fill='%230f172a' stroke='%2367e8f9' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="crystal-ambient-bg" aria-hidden="true">
+    <span class="shard shard-1"></span>
+    <span class="shard shard-2"></span>
+    <span class="shard shard-3"></span>
+    <span class="shard shard-4"></span>
+    <span class="shard shard-5"></span>
+  </div>
+
+  <main id="game-shell">
+    <!-- Top HUD -->
+    <header id="hud" class="hud hidden" aria-label="Game Status">
+      <div class="hud-cluster">
+        <div class="hud-pill hud-level">
+          <span class="hud-label">SECTOR</span>
+          <span id="hud-level-text" class="hud-value">LVL 1 · CRYSTAL AWAKENING</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="hud-value mono">0000</span>
+        </div>
+        <div class="hud-pill" id="hud-timer-pill">
+          <span id="hud-timer-label" class="hud-label">TIME</span>
+          <span id="hud-timer" class="hud-value mono">00:00</span>
+        </div>
+      </div>
+
+      <div class="hud-cluster">
+        <div class="hud-pill hud-stability">
+          <div class="stability-top">
+            <span class="hud-label">STABILITY</span>
+            <span id="hud-stability-pct" class="hud-value mono">100%</span>
+          </div>
+          <div class="stability-track">
+            <div id="hud-stability-bar" class="stability-fill"></div>
+          </div>
+        </div>
+
+        <div class="hud-pill">
+          <span class="hud-label">LIVES</span>
+          <div id="hud-lives" class="lives-row" aria-label="Remaining Lives"></div>
+        </div>
+
+        <div class="hud-pill">
+          <span class="hud-label">ORB</span>
+          <span id="hud-orb-status" class="orb-badge status-ready">READY</span>
+        </div>
+
+        <div class="hud-pill">
+          <span class="hud-label">PROGRESS</span>
+          <div class="progress-wrap">
+            <span id="hud-progress-text" class="hud-value mono">0/2</span>
+            <div id="hud-progress-dots" class="progress-dots"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="hud-sound-btn" class="icon-btn" type="button" title="Toggle Sound">🔊</button>
+        <button id="hud-restart-btn" class="icon-btn" type="button" title="Restart Level (R)">↻</button>
+        <button id="hud-pause-btn" class="icon-btn" type="button" title="Pause (ESC)">❚❚</button>
+      </div>
+    </header>
+
+    <!-- Main Playfield + Overlays -->
+    <section id="stage-wrap" aria-label="Game Stage">
+      <canvas id="game-canvas" width="1100" height="620"></canvas>
+
+      <!-- Main Menu -->
+      <div id="menu-screen" class="overlay active" role="dialog" aria-label="Main Menu">
+        <div class="menu-card">
+          <div class="emblem-wrap" aria-hidden="true">
+            <div class="gyro-emblem">
+              <div class="ring ring-outer"></div>
+              <div class="ring ring-inner"></div>
+              <div class="core-gem"></div>
+            </div>
+          </div>
+          <p class="eyebrow">GEODE CAVERN RESONANCE PROTOCOL</p>
+          <h1 class="game-title">QUARTZ-FACET<br><span>GYROSCOPE</span></h1>
+          <p class="game-subtitle">THE CRYSTAL STABILIZER</p>
+
+          <div class="menu-buttons">
+            <button id="btn-play" class="btn btn-primary" type="button">Play Game</button>
+            <button id="btn-levels" class="btn btn-secondary" type="button">Level Selection</button>
+            <button id="btn-howto" class="btn btn-secondary" type="button">How to Play</button>
+            <button id="btn-sound-menu" class="btn btn-ghost" type="button">Sound: ON</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Selection -->
+      <div id="level-select-screen" class="overlay" role="dialog" aria-label="Level Selection">
+        <div class="panel-card panel-wide">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">CRYSTALLINE SECTORS</p>
+              <h2>LEVEL SELECTION</h2>
+            </div>
+            <button id="btn-levels-back" class="btn btn-ghost btn-sm" type="button">← Back</button>
+          </div>
+          <div id="level-grid" class="level-grid"></div>
+        </div>
+      </div>
+
+      <!-- How to Play -->
+      <div id="how-to-screen" class="overlay" role="dialog" aria-label="How to Play">
+        <div class="panel-card panel-wide">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">STABILIZER MANUAL</p>
+              <h2>HOW TO PLAY</h2>
+            </div>
+            <button id="btn-howto-back" class="btn btn-ghost btn-sm" type="button">← Back</button>
+          </div>
+
+          <div class="howto-grid">
+            <div class="howto-box">
+              <h3>1. Indirect Rebounds Only</h3>
+              <p>Direct shots cannot activate gyroscope nodes! Aim your energy orb at the <strong>glowing neon bumper walls</strong> first to charge it into <strong>Resonant Phase</strong>, then rebound it into the spinning gyroscope nodes.</p>
+            </div>
+            <div class="howto-box">
+              <h3>2. Stabilize Tilting Platforms</h3>
+              <p>External seismic jolts tilt the floating platforms and drain their stability. Activating connected gyroscope nodes restores and locks platform stability to <strong>100%</strong>. Don't let stability fall to <strong>0%</strong>!</p>
+            </div>
+            <div class="howto-box">
+              <h3>3. Avoid Resonant Shards</h3>
+              <p>Patrolling transparent crystal shards shatter energy orbs on contact and cost <strong>1 Life</strong>. Time your rebounds carefully around moving shards and watch the countdown timer in advanced sectors.</p>
+            </div>
+            <div class="howto-box controls-box">
+              <h3>Controls</h3>
+              <div class="controls-columns">
+                <div>
+                  <h4>Keyboard</h4>
+                  <ul>
+                    <li><kbd>←</kbd> / <kbd>→</kbd> Rotate Gyroscope</li>
+                    <li><kbd>Space</kbd> Launch Energy Orb</li>
+                    <li><kbd>R</kbd> Restart Current Level</li>
+                    <li><kbd>ESC</kbd> Pause / Resume</li>
+                  </ul>
+                </div>
+                <div>
+                  <h4>Mouse</h4>
+                  <ul>
+                    <li><strong>Click &amp; Drag</strong> on cave or dial to aim gyroscope</li>
+                    <li><strong>Click Launch</strong> button to fire energy orb</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="pause-screen" class="overlay" role="dialog" aria-label="Game Paused">
+        <div class="panel-card panel-compact">
+          <p class="eyebrow">GYROSCOPE SUSPENDED</p>
+          <h2>PAUSED</h2>
+          <div class="menu-buttons">
+            <button id="btn-resume" class="btn btn-primary" type="button">Resume</button>
+            <button id="btn-pause-restart" class="btn btn-secondary" type="button">Restart Level</button>
+            <button id="btn-pause-sound" class="btn btn-ghost" type="button">Sound: ON</button>
+            <button id="btn-pause-levels" class="btn btn-ghost" type="button">Level Selection</button>
+            <button id="btn-pause-menu" class="btn btn-ghost" type="button">Main Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Win Overlay -->
+      <div id="win-screen" class="overlay" role="dialog" aria-label="Level Complete">
+        <div class="panel-card panel-compact">
+          <p id="win-eyebrow" class="eyebrow">HARMONIC LOCK ACHIEVED</p>
+          <h2 id="win-title">SECTOR STABILIZED</h2>
+          <p id="win-subtitle" class="win-note"></p>
+          <div class="stats-list">
+            <div class="stat-row"><span>Base &amp; Node Score</span><strong id="win-base-score">0</strong></div>
+            <div class="stat-row"><span>Stability Bonus</span><strong id="win-stab-bonus">0</strong></div>
+            <div class="stat-row"><span>Time &amp; Life Bonus</span><strong id="win-time-bonus">0</strong></div>
+            <div class="stat-row stat-total"><span>Total Level Score</span><strong id="win-total-score">0</strong></div>
+          </div>
+          <div class="menu-buttons">
+            <button id="btn-next-level" class="btn btn-primary" type="button">Next Level →</button>
+            <button id="btn-win-replay" class="btn btn-secondary" type="button">Replay Level</button>
+            <button id="btn-win-menu" class="btn btn-ghost" type="button">Main Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div id="gameover-screen" class="overlay" role="dialog" aria-label="Game Over">
+        <div class="panel-card panel-compact panel-danger">
+          <p class="eyebrow danger-text">RESONANCE COLLAPSE</p>
+          <h2>GAME OVER</h2>
+          <p id="gameover-reason" class="fail-reason">Platform stability reached critical failure.</p>
+          <div class="stats-list">
+            <div class="stat-row"><span>Score Achieved</span><strong id="gameover-score">0</strong></div>
+            <div class="stat-row"><span>Nodes Activated</span><strong id="gameover-nodes">0 / 0</strong></div>
+          </div>
+          <div class="menu-buttons">
+            <button id="btn-retry" class="btn btn-primary" type="button">Retry Level</button>
+            <button id="btn-gameover-levels" class="btn btn-secondary" type="button">Level Selection</button>
+            <button id="btn-gameover-menu" class="btn btn-ghost" type="button">Main Menu</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Gyroscope Control Strip -->
+    <footer id="control-bar" class="control-bar hidden" aria-label="Gyroscope Controls">
+      <div class="gyro-control-group">
+        <button id="btn-nudge-left" class="nudge-btn" type="button" title="Rotate Left (Arrow Left)">◀</button>
+        <div id="gyro-dial" class="gyro-dial" title="Click and drag to adjust gyroscope angle" role="slider" aria-label="Gyroscope Angle" aria-valuemin="-76" aria-valuemax="76" aria-valuenow="0">
+          <div class="dial-track">
+            <div id="dial-thumb" class="dial-thumb"></div>
+          </div>
+          <span id="dial-angle-text" class="dial-readout">AIM: 0°</span>
+        </div>
+        <button id="btn-nudge-right" class="nudge-btn" type="button" title="Rotate Right (Arrow Right)">▶</button>
+      </div>
+
+      <button id="btn-launch" class="btn btn-launch" type="button">
+        <span class="launch-dot"></span>
+        LAUNCH ORB <kbd>SPACE</kbd>
+      </button>
+
+      <div class="controls-hint">
+        Drag cave or dial to aim • Rebound off neon walls to charge orbs
+      </div>
+    </footer>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>
